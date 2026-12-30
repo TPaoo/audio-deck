@@ -8,12 +8,12 @@ Minimal Windows 11 system tray audio switcher, multi-output router, and per-app 
 
 ## Features
 
-- **1-Click Output & Input Switching + Auto-Sync Apps** — Switch default playback/recording endpoints and force stranded apps to follow immediately via Windows Core Audio & PolicyConfig.
-- **Multi-Output & Multi-Input Patching** — Mirror audio to extra output devices via WASAPI loopback or monitor/adjust multiple microphones independently, with unity-gain boost support.
-- **Per-App Mixer & Live VU Meters** — Adjust individual app volumes and mutes with real-time segmented peak meters streamed over SSE.
-- **Instant Presets** — Save and recall Output/Input pairs in one click from the flyout or the tray right-click menu.
-- **Zero-Clutter Tray Flyout** — Left-click the adaptive taskbar waveform icon to open the compact `486px` WebView2 flyout (`Esc` or click outside hides; toggle `PIN` to keep on top). Right-click for instant device/preset switching, mutes, startup toggle, and updates.
-- **Automatic Delta Updates** — Powered by [Velopack](https://velopack.io) and GitHub Releases; user presets and settings persist safely in `%LOCALAPPDATA%\AudioDeck\`.
+- **1-Click Switching & Auto-Sync** — Switch default Output/Input and immediately move active apps over.
+- **Multi-Output & Multi-Input** — Mirror audio to extra outputs via WASAPI loopback and control multiple mics independently (with boost support).
+- **Per-App Mixer & Live Meters** — Adjust individual app volumes/mutes with real-time VU meters.
+- **Instant Presets** — Save and recall Output/Input pairs in one click.
+- **Minimal Tray Flyout** — Compact `486px` dark flyout on left-click (`PIN` to keep on top); quick switcher & startup menu on right-click.
+- **Auto-Updates** — Seamless delta updates via [Velopack](https://velopack.io) with settings preserved in `%LOCALAPPDATA%\AudioDeck\`.
 
 ## Requirements
 
