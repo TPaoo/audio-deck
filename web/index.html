@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>AUDIO-DECK</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="deck-shell" id="deckShell">
+    <!-- MAC SYSTEM 7 PINSTRIPE HEADER -->
+    <header class="sys-titlebar">
+      <div class="brand-box" id="connBox" title="AUDIO-DECK">
+        <svg class="brand-wave" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="6" width="1.2" height="4"/>
+          <rect x="4.2" y="3" width="1.2" height="10"/>
+          <rect x="6.4" y="1" width="1.2" height="14"/>
+          <rect x="8.6" y="3" width="1.2" height="10"/>
+          <rect x="10.8" y="5" width="1.2" height="6"/>
+          <rect x="13" y="7" width="1.2" height="2"/>
+        </svg>
+      </div>
+
+      <div class="pinstripe-rail">
+        <span class="title-knockout">AUDIO-DECK</span>
+      </div>
+
+      <div class="title-controls">
+        <button type="button" class="upd-badge is-hidden" id="updBadge" title="Download update and restart">[UPD]</button>
+        <span class="hdr-vol" id="hdrVol" title="Scroll wheel to adjust Master volume">100%</span>
+        <button type="button" class="win-btn" id="pinBtn" title="Pin">PIN</button>
+        <button type="button" class="win-btn win-btn-sq" id="closeBtn" title="Hide (Esc)">×</button>
+      </div>
+    </header>
+
+    <!-- SYNC + PRESETS BAR -->
+    <section class="toolbar-row" aria-label="Sync and Presets">
+      <button type="button" class="sync-check-btn" id="syncToggleBtn" title="Auto-Sync Apps">
+        <span class="px">SYNC</span>
+        <span class="px-checkbox" id="syncCheckBox" aria-hidden="true">X</span>
+      </button>
+
+      <button type="button" class="hw-btn hw-btn-sm" id="syncNowBtn" title="Sync All Apps">
+        <span class="glyph">↻</span>
+        <span class="px">ALL</span>
+      </button>
+
+      <div class="preset-wrap">
+        <div class="preset-list" id="presetList"></div>
+        <form class="preset-form is-hidden" id="presetForm" autocomplete="off">
+          <input
+            type="text"
+            id="presetNameInput"
+            class="hw-input"
+            maxlength="20"
+            placeholder="PRESET"
+            aria-label="Preset name"
+          >
+          <button type="submit" class="hw-btn hw-btn-sm is-inverted"><span class="px">OK</span></button>
+          <button type="button" class="hw-btn hw-btn-sq" id="presetCancelBtn"><span class="glyph">×</span></button>
+        </form>
+        <button type="button" class="hw-btn hw-btn-sm" id="presetAddBtn" title="Save Preset">
+          <span class="px">+ PRESET</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2-COLUMN 1-BIT PATCH BAY (OUT | IN) -->
+    <main class="patch-grid">
+      <!-- OUTPUT PANEL -->
+      <section class="deck-panel" id="outputPanel" aria-label="Output">
+        <div class="panel-head">
+          <span class="px">OUT</span>
+          <span class="head-meta" id="outCount">00</span>
+        </div>
+
+        <div class="device-list" id="outputList"></div>
+
+        <div class="control-deck">
+          <div class="deck-top">
+            <span class="px">MASTER</span>
+            <div class="readout">
+              <span class="pct" id="masterPct">0%</span>
+              <span class="db" id="masterDb">0dB</span>
+            </div>
+          </div>
+
+          <div class="vu-stack">
+            <div class="vu-row">
+              <span class="vu-ch px">L</span>
+              <div class="vu-bar" id="masterVuL" data-segments="32"></div>
+            </div>
+            <div class="vu-row">
+              <span class="vu-ch px">R</span>
+              <div class="vu-bar" id="masterVuR" data-segments="32"></div>
+            </div>
+          </div>
+
+          <div class="fader-row">
+            <input type="range" min="0" max="100" step="1" value="0" class="hw-slider slider-master" id="masterSlider" aria-label="Master">
+          </div>
+
+          <div class="btn-pair">
+            <button type="button" class="hw-btn" id="masterMuteBtn"><span class="px">MUTE</span></button>
+            <button type="button" class="hw-btn" id="masterDimBtn"><span class="px">DIM</span></button>
+          </div>
+
+          <div class="extra-channels is-hidden" id="extraOutputList"></div>
+        </div>
+      </section>
+
+      <!-- INPUT PANEL -->
+      <section class="deck-panel" id="inputPanel" aria-label="Input">
+        <div class="panel-head">
+          <div class="head-left">
+            <span class="px">IN</span>
+            <span class="head-badge is-hidden" id="inMultiBadge">2X</span>
+          </div>
+          <span class="head-status" id="micLiveTag">
+            <span class="status-sq" id="micLedDot"></span>
+            <span class="px" id="micLiveText">LIVE</span>
+          </span>
+        </div>
+
+        <div class="device-list" id="inputList"></div>
+
+        <div class="control-deck">
+          <div class="deck-top">
+            <span class="px">MIC</span>
+            <div class="readout">
+              <span class="pct" id="micPct" title="Double-click to reset to 100% (0dB)">100%</span>
+              <span class="db" id="micDb">0dB</span>
+            </div>
+          </div>
+
+          <div class="vu-stack">
+            <div class="vu-row">
+              <span class="vu-ch px">M</span>
+              <div class="vu-bar" id="micVu" data-segments="32"></div>
+            </div>
+          </div>
+
+          <div class="fader-row" id="micFaderRow">
+            <span class="fader-unity-mark" aria-hidden="true"></span>
+            <input type="range" min="0" max="200" step="1" value="100" class="hw-slider slider-mic" id="micSlider" aria-label="Mic" title="Scroll to adjust · Double-click to reset to 100%">
+          </div>
+
+          <div class="btn-pair">
+            <button type="button" class="hw-btn" id="micMuteBtn"><span class="px">MUTE</span></button>
+            <button type="button" class="hw-btn" id="micProbeBtn"><span class="px" id="micProbeLabel">CHECK</span></button>
+          </div>
+
+          <div class="extra-channels is-hidden" id="extraInputList"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- DASHED FRAME APPS MIXER (REF 2 GLITCH FRAME) -->
+    <section class="apps-frame" aria-label="Apps">
+      <div class="apps-legend">
+        <span class="px">APPS</span>
+        <span class="legend-ct" id="sessionCount">00</span>
+      </div>
+      <div class="mixer-list" id="mixerList"></div>
+    </section>
+  </div>
+
+  <div class="osd-toast" id="osdToast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

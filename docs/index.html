@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUDIO-DECK — Windows System Tray Audio Switcher &amp; Patch Bay</title>
+  <meta name="description" content="One-click Windows 11 system tray audio switcher, multi-output router, and per-app mixer with automatic delta updates.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #F4F4F2;
+      --paper-alt: #EAEAE6;
+      --white: #FFFFFF;
+      --ink: #141414;
+      --ink-muted: #52524E;
+      --lime: #D8FF2A;
+      --border: 2px solid #141414;
+      --shadow: 5px 5px 0 #141414;
+      --shadow-sm: 3px 3px 0 #141414;
+      --font-px: "Silkscreen", "Courier New", monospace;
+      --font-mono: "IBM Plex Mono", Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--paper);
+      background-image: radial-gradient(#141414 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Classic Mac System 7 Top Menu Bar */
+    .sys-menubar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 30px;
+      padding: 0 14px;
+      background: var(--paper);
+      border-bottom: var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .menu-left, .menu-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .menu-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-px);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .menu-link {
+      padding: 2px 6px;
+      border: 1px solid transparent;
+    }
+
+    .menu-link:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .version-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 1px 7px;
+      background: var(--lime);
+      border: 2px solid var(--ink);
+      font-family: var(--font-px);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Page Container */
+    .desktop {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Mac System 7 Window Chrome */
+    .mac-window {
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .mac-titlebar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 30px;
+      padding: 0 8px;
+      background: var(--paper);
+      border-bottom: var(--border);
+      user-select: none;
+    }
+
+    .mac-box {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      flex-shrink: 0;
+    }
+
+    .mac-stripes {
+      flex: 1 1 auto;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--ink) 0px,
+        var(--ink) 2px,
+        transparent 2px,
+        transparent 4px
+      );
+    }
+
+    .mac-title {
+      padding: 0 12px;
+      background: var(--paper);
+      font-family: var(--font-px);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Hero Split Layout */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 0;
+    }
+
+    .hero-copy {
+      padding: 28px 26px 26px;
+      border-right: var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border: var(--border);
+      background: var(--white);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tag-pill.is-lime {
+      background: var(--lime);
+    }
+
+    h1 {
+      margin: 12px 0 10px;
+      font-family: var(--font-px);
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink);
+      max-width: 46ch;
+    }
+
+    /* Download CTA Block */
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      width: 100%;
+      padding: 14px 18px;
+      background: var(--ink);
+      color: var(--lime);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-px);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease, color 0.08s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--lime);
+      color: var(--ink);
+      transform: translate(-2px, -2px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .btn-primary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .btn-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .secondary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      background: var(--white);
+      color: var(--ink);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--paper-alt);
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .release-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 2px dashed var(--ink);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .release-meta strong {
+      color: var(--ink);
+    }
+
+    .smartscreen-note {
+      margin: 0;
+      padding: 9px 11px;
+      background: var(--white);
+      border: var(--border);
+      border-left: 6px solid var(--ink);
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    /* Interactive HTML/CSS Audio-Deck Mockup */
+    .hero-preview {
+      padding: 20px;
+      background: var(--paper-alt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mock-deck {
+      width: 100%;
+      max-width: 410px;
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      font-size: 11px;
+    }
+
+    .mock-titlebar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 7px;
+      border-bottom: var(--border);
+      background: var(--paper);
+    }
+
+    .mock-brand {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--white);
+      flex-shrink: 0;
+    }
+
+    .mock-stripes {
+      flex: 1 1 auto;
+      height: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--ink) 0px,
+        var(--ink) 2px,
+        transparent 2px,
+        transparent 4px
+      );
+    }
+
+    .mock-stripes span {
+      padding: 0 7px;
+      background: var(--paper);
+      font-family: var(--font-px);
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .mock-vol {
+      font-weight: 700;
+      font-size: 10px;
+      padding: 0 3px;
+    }
+
+    .mock-pin {
+      padding: 1px 5px;
+      border: 1.5px solid var(--ink);
+      background: var(--white);
+      font-family: var(--font-px);
+      font-size: 8px;
+      cursor: pointer;
+    }
+
+    .mock-pin.is-on {
+      background: var(--ink);
+      color: var(--lime);
+    }
+
+    .mock-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-bottom: var(--border);
+      background: var(--white);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .mock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      font-family: var(--font-px);
+      font-size: 8px;
+    }
+
+    .mock-chip.is-active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .mock-chip.is-lime {
+      background: var(--lime);
+      color: var(--ink);
+    }
+
+    .mock-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: var(--border);
+    }
+
+    .mock-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mock-col:first-child {
+      border-right: var(--border);
+    }
+
+    .mock-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      border-bottom: 1.5px solid var(--ink);
+      background: var(--paper-alt);
+      font-family: var(--font-px);
+      font-size: 9px;
+    }
+
+    .mock-dev {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 5px 8px;
+      border: none;
+      border-bottom: 1px solid #C8C8C2;
+      background: var(--white);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .mock-dev:hover {
+      background: var(--paper-alt);
+    }
+
+    .mock-dev.is-active {
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 700;
+    }
+
+    .mock-dot {
+      width: 6px;
+      height: 6px;
+      border: 1.5px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .mock-dev.is-active .mock-dot {
+      background: var(--lime);
+      border-color: var(--lime);
+    }
+
+    .mock-dev-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mock-deck-ctrl {
+      padding: 8px;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mock-readout {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .mock-readout .lbl {
+      font-family: var(--font-px);
+      font-size: 8.5px;
+    }
+
+    .mock-readout .val {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .mock-vu {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 2px;
+      height: 8px;
+    }
+
+    .mock-vu i {
+      display: block;
+      background: #D4D4CE;
+      border: 1px solid var(--ink);
+    }
+
+    .mock-vu i.on {
+      background: var(--ink);
+    }
+
+    .mock-vu i.hot {
+      background: var(--lime);
+    }
+
+    .mock-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .mock-btn {
+      padding: 4px 0;
+      border: 1.5px solid var(--ink);
+      background: var(--white);
+      color: var(--ink);
+      font-family: var(--font-px);
+      font-size: 8px;
+      cursor: pointer;
+    }
+
+    .mock-btn.is-on {
+      background: var(--ink);
+      color: var(--lime);
+    }
+
+    .mock-apps {
+      padding: 7px 8px 8px;
+      background: var(--white);
+    }
+
+    .mock-apps-head {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+      border-bottom: 1.5px dashed var(--ink);
+      font-family: var(--font-px);
+      font-size: 8.5px;
+    }
+
+    .mock-app-row {
+      display: grid;
+      grid-template-columns: 82px 1fr 30px;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0;
+      font-size: 10px;
+    }
+
+    .mock-bar {
+      height: 8px;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      position: relative;
+    }
+
+    .mock-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--ink);
+    }
+
+    /* 3-Column Brutalist Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .feat-card {
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--font-px);
+      font-size: 10px;
+    }
+
+    .feat-num {
+      color: var(--lime);
+    }
+
+    .feat-body {
+      padding: 14px 14px 16px;
+      background: var(--white);
+      flex: 1 1 auto;
+    }
+
+    .feat-body h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-px);
+      font-size: 13px;
+      line-height: 1.25;
+      text-transform: uppercase;
+    }
+
+    .feat-body p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* Footer */
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      font-size: 11.5px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-weight: 600;
+    }
+
+    .footer-links a:hover {
+      background: var(--lime);
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-copy {
+        border-right: none;
+        border-bottom: var(--border);
+      }
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+      .menu-hide-sm {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="sys-menubar" aria-label="System Menu">
+    <div class="menu-left">
+      <a href="#" class="menu-brand">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <rect x="2" y="6" width="1.5" height="4"/>
+          <rect x="4.3" y="3" width="1.5" height="10"/>
+          <rect x="6.6" y="1" width="1.5" height="14"/>
+          <rect x="8.9" y="3" width="1.5" height="10"/>
+          <rect x="11.2" y="5" width="1.5" height="6"/>
+          <rect x="13.5" y="7" width="1.5" height="2"/>
+        </svg>
+        AUDIO-DECK
+      </a>
+      <a href="https://github.com/TPaoo/audio-deck" class="menu-link menu-hide-sm" target="_blank" rel="noopener">Source</a>
+      <a href="https://github.com/TPaoo/audio-deck/releases" class="menu-link menu-hide-sm" target="_blank" rel="noopener">Releases</a>
+    </div>
+    <div class="menu-right">
+      <span class="version-chip" id="navVersion">LATEST</span>
+    </div>
+  </nav>
+
+  <main class="desktop">
+    <!-- MAIN SYSTEM 7 WINDOW -->
+    <section class="mac-window" aria-label="AUDIO-DECK Download">
+      <div class="mac-titlebar">
+        <span class="mac-box" aria-hidden="true"></span>
+        <div class="mac-stripes">
+          <span class="mac-title">AUDIO-DECK // WIN-X64</span>
+        </div>
+        <span class="mac-box" aria-hidden="true"></span>
+      </div>
+
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div>
+            <div class="kicker-row">
+              <span class="tag-pill is-lime" id="heroVersion">WIN10 / WIN11 X64</span>
+              <span class="tag-pill">MIT OPEN SOURCE</span>
+            </div>
+
+            <h1>AUDIO-DECK</h1>
+            <p class="lead">
+              A razor-fast Windows system tray audio switcher, multi-output patch bay, and per-app mixer. Zero bloat, zero console windows, automatic delta updates via GitHub Releases.
+            </p>
+          </div>
+
+          <div class="cta-stack">
+            <a
+              id="downloadSetupBtn"
+              class="btn-primary"
+              href="https://github.com/TPaoo/audio-deck/releases/latest/download/AudioDeck-win-Setup.exe"
+            >
+              <span>[DOWNLOAD SETUP.EXE]</span>
+              <span class="btn-meta" id="setupMeta">WIN-X64</span>
+            </a>
+
+            <div class="secondary-row">
+              <a
+                id="downloadPortableBtn"
+                class="btn-secondary"
+                href="https://github.com/TPaoo/audio-deck/releases/latest/download/AudioDeck-win-x64-portable.zip"
+              >
+                [PORTABLE ZIP]
+              </a>
+              <a
+                class="btn-secondary"
+                href="https://github.com/TPaoo/audio-deck"
+                target="_blank"
+                rel="noopener"
+              >
+                [GITHUB SOURCE]
+              </a>
+            </div>
+
+            <div class="release-meta" id="releaseMeta">
+              <span>RELEASE: <strong id="metaTag">LATEST</strong></span>
+              <span>DATE: <strong id="metaDate">—</strong></span>
+              <span>UPDATER: <strong>VELOPACK DELTA</strong></span>
+            </div>
+
+            <p class="smartscreen-note">
+              Unsigned indie build — on first run click <strong>More info → Run anyway</strong>. Source &amp; CI builds are 100% public on GitHub.
+            </p>
+          </div>
+        </div>
+
+        <!-- PURE HTML/CSS INTERACTIVE PREVIEW MOCKUP -->
+        <div class="hero-preview" aria-label="Interactive AUDIO-DECK preview">
+          <div class="mock-deck">
+            <div class="mock-titlebar">
+              <span class="mock-brand" aria-hidden="true">
+                <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
+                  <rect x="2" y="6" width="1.5" height="4"/>
+                  <rect x="4.3" y="3" width="1.5" height="10"/>
+                  <rect x="6.6" y="1" width="1.5" height="14"/>
+                  <rect x="8.9" y="3" width="1.5" height="10"/>
+                  <rect x="11.2" y="5" width="1.5" height="6"/>
+                  <rect x="13.5" y="7" width="1.5" height="2"/>
+                </svg>
+              </span>
+              <div class="mock-stripes"><span>AUDIO-DECK</span></div>
+              <span class="mock-vol" id="mockHdrVol">76%</span>
+              <button type="button" class="mock-pin" id="mockPinBtn">PIN</button>
+            </div>
+
+            <div class="mock-toolbar">
+              <div style="display:flex;gap:5px;">
+                <span class="mock-chip is-lime">SYNC [X]</span>
+                <span class="mock-chip">↻ ALL</span>
+              </div>
+              <div style="display:flex;gap:5px;">
+                <span class="mock-chip is-active">STUDIO</span>
+                <span class="mock-chip">CALLS</span>
+              </div>
+            </div>
+
+            <div class="mock-grid">
+              <!-- OUTPUT MOCK -->
+              <div class="mock-col">
+                <div class="mock-col-head"><span>OUT</span><span>03</span></div>
+                <button type="button" class="mock-dev is-active" data-group="out">
+                  <span class="mock-dot"></span><span class="mock-dev-name">Headphones (DAC)</span>
+                </button>
+                <button type="button" class="mock-dev" data-group="out">
+                  <span class="mock-dot"></span><span class="mock-dev-name">Studio Monitors</span>
+                </button>
+                <button type="button" class="mock-dev" data-group="out">
+                  <span class="mock-dot"></span><span class="mock-dev-name">Display Audio HDMI</span>
+                </button>
+
+                <div class="mock-deck-ctrl">
+                  <div class="mock-readout">
+                    <span class="lbl">MASTER</span>
+                    <span class="val" id="mockMasterVal">76%</span>
+                  </div>
+                  <div class="mock-vu" id="mockVuL"></div>
+                  <div class="mock-vu" id="mockVuR"></div>
+                  <div class="mock-btns">
+                    <button type="button" class="mock-btn" id="mockMuteOut">MUTE</button>
+                    <button type="button" class="mock-btn" id="mockDimOut">DIM</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- INPUT MOCK -->
+              <div class="mock-col">
+                <div class="mock-col-head"><span>IN</span><span id="mockMicTag">LIVE</span></div>
+                <button type="button" class="mock-dev is-active" data-group="in">
+                  <span class="mock-dot"></span><span class="mock-dev-name">USB Condenser Mic</span>
+                </button>
+                <button type="button" class="mock-dev" data-group="in">
+                  <span class="mock-dot"></span><span class="mock-dev-name">Headset Boom Mic</span>
+                </button>
+                <button type="button" class="mock-dev" data-group="in">
+                  <span class="mock-dot"></span><span class="mock-dev-name">Line In (Interface)</span>
+                </button>
+
+                <div class="mock-deck-ctrl">
+                  <div class="mock-readout">
+                    <span class="lbl">MIC</span>
+                    <span class="val">100%</span>
+                  </div>
+                  <div class="mock-vu" id="mockVuMic"></div>
+                  <div style="height:8px"></div>
+                  <div class="mock-btns">
+                    <button type="button" class="mock-btn" id="mockMuteMic">MUTE</button>
+                    <button type="button" class="mock-btn">CHECK</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-apps">
+              <div class="mock-apps-head">
+                <span>APPS MIXER</span>
+                <span>03</span>
+              </div>
+              <div class="mock-app-row">
+                <span>Spotify</span>
+                <div class="mock-bar"><span style="width:82%"></span></div>
+                <span style="text-align:right">82%</span>
+              </div>
+              <div class="mock-app-row">
+                <span>Discord</span>
+                <div class="mock-bar"><span style="width:100%"></span></div>
+                <span style="text-align:right">100%</span>
+              </div>
+              <div class="mock-app-row">
+                <span>Chrome</span>
+                <div class="mock-bar"><span style="width:64%"></span></div>
+                <span style="text-align:right">64%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-BULLET FEATURE GRID -->
+    <section class="features-grid" aria-label="Core Features">
+      <article class="feat-card">
+        <div class="feat-head">
+          <span>ROUTING</span>
+          <span class="feat-num">01</span>
+        </div>
+        <div class="feat-body">
+          <h2>1-Click Output/Input + Auto-Sync Apps</h2>
+          <p>Switch default speakers and microphones instantly, mirror to multiple outputs, and force stranded apps to follow your new device automatically.</p>
+        </div>
+      </article>
+
+      <article class="feat-card">
+        <div class="feat-head">
+          <span>CONTROL</span>
+          <span class="feat-num">02</span>
+        </div>
+        <div class="feat-body">
+          <h2>Tray Flyout + Right-Click Patch Bay</h2>
+          <p>Left-click the adaptive waveform tray icon for the compact WebView2 mixer with live VU meters, or right-click for instant device, preset, and mute switches.</p>
+        </div>
+      </article>
+
+      <article class="feat-card">
+        <div class="feat-head">
+          <span>UPDATES</span>
+          <span class="feat-num">03</span>
+        </div>
+        <div class="feat-body">
+          <h2>Auto-Updates via GitHub Releases</h2>
+          <p>One-click Velopack installer with silent background update checks and tiny delta patches. Your presets and settings persist safely in %LOCALAPPDATA%.</p>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer-bar">
+      <span><strong>AUDIO-DECK</strong> · MIT License · Built by TPaoo</span>
+      <div class="footer-links">
+        <a href="https://github.com/TPaoo/audio-deck" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/TPaoo/audio-deck/releases/latest" target="_blank" rel="noopener">Latest Release</a>
+        <a href="https://github.com/TPaoo/audio-deck/actions" target="_blank" rel="noopener">Public CI Builds</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      // 1. Dynamic latest release lookup from GitHub API
+      const API_URL = "https://api.github.com/repos/TPaoo/audio-deck/releases/latest";
+      const FALLBACK_RELEASE = "https://github.com/TPaoo/audio-deck/releases/latest";
+
+      const navVersion = document.getElementById("navVersion");
+      const heroVersion = document.getElementById("heroVersion");
+      const setupBtn = document.getElementById("downloadSetupBtn");
+      const setupMeta = document.getElementById("setupMeta");
+      const portableBtn = document.getElementById("downloadPortableBtn");
+      const metaTag = document.getElementById("metaTag");
+      const metaDate = document.getElementById("metaDate");
+
+      function formatBytes(bytes) {
+        if (!bytes || isNaN(bytes)) return "";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      fetch(API_URL, { headers: { Accept: "application/vnd.github+json" } })
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status))))
+        .then((rel) => {
+          const tag = rel.tag_name || "v1.0.0";
+          const pubDate = rel.published_at ? rel.published_at.slice(0, 10) : "—";
+          navVersion.textContent = tag;
+          heroVersion.textContent = tag + " · WIN-X64";
+          metaTag.textContent = tag;
+          metaDate.textContent = pubDate;
+
+          const assets = Array.isArray(rel.assets) ? rel.assets : [];
+          const setupAsset = assets.find((a) => /setup\.exe$/i.test(a.name));
+          const portableAsset = assets.find((a) => /portable.*\.zip$/i.test(a.name));
+
+          if (setupAsset && setupAsset.browser_download_url) {
+            setupBtn.href = setupAsset.browser_download_url;
+            const sz = formatBytes(setupAsset.size);
+            setupMeta.textContent = sz ? `${tag} · ${sz}` : tag;
+          } else {
+            setupBtn.href = rel.html_url || FALLBACK_RELEASE;
+          }
+
+          if (portableAsset && portableAsset.browser_download_url) {
+            portableBtn.href = portableAsset.browser_download_url;
+          } else {
+            portableBtn.href = rel.html_url || FALLBACK_RELEASE;
+          }
+        })
+        .catch(() => {
+          setupBtn.href = FALLBACK_RELEASE;
+          portableBtn.href = FALLBACK_RELEASE;
+        });
+
+      // 2. Interactive preview mockup (clickable devices, mute/dim, animated VU meters)
+      let outMuted = false;
+      let outDimmed = false;
+      let micMuted = false;
+
+      const vuL = document.getElementById("mockVuL");
+      const vuR = document.getElementById("mockVuR");
+      const vuMic = document.getElementById("mockVuMic");
+      const mockHdrVol = document.getElementById("mockHdrVol");
+      const mockMasterVal = document.getElementById("mockMasterVal");
+      const mockMicTag = document.getElementById("mockMicTag");
+
+      function buildVu(el) {
+        for (let i = 0; i < 16; i++) el.appendChild(document.createElement("i"));
+      }
+      buildVu(vuL);
+      buildVu(vuR);
+      buildVu(vuMic);
+
+      function drawVu(el, level) {
+        const segs = el.children;
+        for (let i = 0; i < segs.length; i++) {
+          segs[i].className = i < level ? (i >= 13 ? "hot" : "on") : "";
+        }
+      }
+
+      document.querySelectorAll(".mock-dev").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const group = btn.dataset.group;
+          document.querySelectorAll(`.mock-dev[data-group="${group}"]`).forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+        });
+      });
+
+      document.getElementById("mockPinBtn").addEventListener("click", (e) => {
+        e.currentTarget.classList.toggle("is-on");
+      });
+
+      document.getElementById("mockMuteOut").addEventListener("click", (e) => {
+        outMuted = !outMuted;
+        e.currentTarget.classList.toggle("is-on", outMuted);
+        mockHdrVol.textContent = outMuted ? "MUTE" : (outDimmed ? "24%" : "76%");
+      });
+
+      document.getElementById("mockDimOut").addEventListener("click", (e) => {
+        outDimmed = !outDimmed;
+        e.currentTarget.classList.toggle("is-on", outDimmed);
+        mockMasterVal.textContent = outDimmed ? "24%" : "76%";
+        if (!outMuted) mockHdrVol.textContent = outDimmed ? "24%" : "76%";
+      });
+
+      document.getElementById("mockMuteMic").addEventListener("click", (e) => {
+        micMuted = !micMuted;
+        e.currentTarget.classList.toggle("is-on", micMuted);
+        mockMicTag.textContent = micMuted ? "MUTE" : "LIVE";
+      });
+
+      let phase = 0;
+      setInterval(() => {
+        phase += 0.35;
+        const baseOut = outMuted ? 0 : (outDimmed ? 5 : 10);
+        const l = outMuted ? 0 : Math.min(16, Math.max(2, Math.round(baseOut + Math.sin(phase) * 3 + Math.random() * 2)));
+        const r = outMuted ? 0 : Math.min(16, Math.max(2, Math.round(baseOut + Math.cos(phase * 0.9) * 3 + Math.random() * 2)));
+        const m = micMuted ? 0 : Math.min(14, Math.max(1, Math.round(5 + Math.sin(phase * 1.4) * 3 + Math.random() * 2)));
+        drawVu(vuL, l);
+        drawVu(vuR, r);
+        drawVu(vuMic, m);
+      }, 120);
+    })();
+  </script>
+</body>
+</html>
