@@ -6,6 +6,25 @@ Minimal Windows 11 system tray audio switcher, multi-output router, and per-app 
 
 > Unsigned indie build — on first run Windows SmartScreen may appear; click **More info → Run anyway**. All source code and GitHub Actions CI builds are 100% public.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="assets/screenshot-main.png" alt="Audio-Deck Main Flyout" width="260" /><br />
+      <sub><b>Main Flyout</b> — Minimal dark grid &amp; live VU meters</sub>
+    </td>
+    <td align="center">
+      <img src="assets/screenshot-multi.png" alt="Audio-Deck Multi-Output and Multi-Input" width="260" /><br />
+      <sub><b>Multi-Out &amp; Multi-In</b> — Loopback routing &amp; 200% mic boost</sub>
+    </td>
+    <td align="center">
+      <img src="assets/screenshot-presets.png" alt="Audio-Deck Instant Presets" width="260" /><br />
+      <sub><b>Instant Presets</b> — 1-click Output/Input recall</sub>
+    </td>
+  </tr>
+</table>
+
 ## Features
 
 - **1-Click Switching & Auto-Sync** — Switch default Output/Input and immediately move active apps over.
